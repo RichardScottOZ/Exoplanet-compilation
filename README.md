@@ -1,288 +1,149 @@
 # Exoplanet Database Compilation & Visualization
 
-A comprehensive system for integrating, analyzing, and visualizing data from multiple exoplanet databases into one cohesive whole.
+A Python package for integrating, enriching, and visualizing confirmed exoplanet data from multiple astronomical catalogs into a unified dataset.
 
-## 🌟 Features
+## Features
 
-- **Multi-Source Integration**: Automatically fetches and merges data from major exoplanet databases
-- **Unified Data Schema**: Harmonizes different data formats into a single, consistent structure
-- **Rich Visualizations**: Interactive 3D views, charts, and dashboards
-- **Data Enrichment**: Calculates derived properties like habitable zone status, planet types, and more
-- **Easy to Use**: Simple Python API and Jupyter notebook interface
+- **Multi-Source Integration**: Fetches and merges data from three authoritative exoplanet catalogs with priority-based deduplication (`NASA > EU > OEC`)
+- **Unified Data Schema**: Harmonizes disparate column names, coordinate formats, and detection method labels
+- **Physical Data Enrichment**: Calculates Earth-unit conversions, bulk density, planet size classifications, simplified habitable zone boundaries, and 3D Cartesian coordinates
+- **Interactive & Static Visualizations**: Generates compact Plotly HTML views (3D distribution, mass-radius, discovery timeline, habitable zone, dashboard) and high-resolution Matplotlib/Seaborn PNG figures
+- **Offline Demo Mode**: Built-in synthetic data generator for testing and offline exploration
 
-## 📊 Integrated Databases
-
-This project integrates data from the following authoritative sources:
+## Integrated Databases
 
 1. **NASA Exoplanet Archive** ([exoplanetarchive.ipac.caltech.edu](https://exoplanetarchive.ipac.caltech.edu/))
-   - Comprehensive database maintained by NASA/IPAC
-   - Planetary Systems Composite Parameters table
-   - Most complete and well-maintained source
+   - Maintained by NASA/IPAC (`pscomppars` Planetary Systems Composite Parameters table)
+   - Fetched via `astroquery`
+2. **EU Exoplanet Catalogue** ([exoplanet.eu](https://exoplanet.eu/))
+   - Maintained by the Paris Observatory
+   - Fetched via the Paris Observatory VO TAP service (`exoplanet.epn_core`), with bounded fallback to the `/catalog/csv/` export
+3. **Open Exoplanet Catalogue** ([openexoplanetcatalogue.com](https://www.openexoplanetcatalogue.com/))
+   - Community-maintained open-source catalog
+   - Fetched via GitHub CSV tables (`OpenExoplanetCatalogue/oec_tables`, opt-in via `--include-oec` or `fetch_open_exoplanet_catalogue()`)
 
-2. **EU Exoplanet Catalogue** ([exoplanet.eu](http://exoplanet.eu/))
-   - European-based exoplanet database
-   - Maintained by Paris Observatory
-   - Alternative measurements and parameters
-
-3. **Open Exoplanet Catalogue** ([openexoplanetcatalogue.com](http://www.openexoplanetcatalogue.com/))
-   - Community-maintained open-source database
-   - GitHub-based collaborative effort
-   - XML-based comprehensive catalog
-
-4. **Exoplanet Orbit Database** ([exoplanets.org](http://exoplanets.org/))
-   - Specialized in orbital parameters
-   - Detailed orbital mechanics data
-
-5. **TEPCat** (Transiting Extrasolar Planet Catalogue)
-   - Specialized database for transiting exoplanets
-   - High-precision transit parameters
-
-## 🚀 Quick Start
+## Quick Start
 
 ### Installation
+
+Requires **Python 3.10+**.
 
 ```bash
 # Clone the repository
 git clone https://github.com/RichardScottOZ/Exoplanet-compilation.git
 cd Exoplanet-compilation
 
-# Install the package and its dependencies
+# Install the package and core dependencies
 pip install .
+
+# Optional: include Jupyter notebook support or dev tools (pytest, ruff)
+pip install ".[notebook]"
+pip install -e ".[dev]"
 ```
 
-### Basic Usage
+### Command-Line Usage
 
-#### 1. Collect and Integrate Data
+```bash
+# Full pipeline (collect NASA + EU data and generate all visualizations)
+exoplanet-compilation
+
+# Include Open Exoplanet Catalogue as well
+exoplanet-compilation --include-oec
+
+# Run individual stages
+exoplanet-compilation --collect
+exoplanet-compilation --visualize
+exoplanet-compilation --stats
+
+# Offline run using synthetic demo data
+exoplanet-compilation --demo
+
+# Write plots to a custom folder or embed full Plotly.js for offline HTML viewing
+exoplanet-compilation --visualize --output-dir plots --standalone-html
+```
+
+You can also invoke the CLI via `python -m exoplanet_compilation`.
+
+### Python API
 
 ```python
-from exoplanet_compilation import ExoplanetDataCollector
+import pandas as pd
+from exoplanet_compilation import ExoplanetDataCollector, ExoplanetVisualizer
 
-# Initialize collector
+# 1. Collect, merge, and enrich data
 collector = ExoplanetDataCollector()
-
-# Fetch from all sources
 collector.fetch_nasa_exoplanet_archive()
 collector.fetch_eu_exoplanet_catalogue()
+# Optional: collector.fetch_open_exoplanet_catalogue()
 
-# Create unified dataset
-combined_data = collector.create_unified_schema()
-
-# Enrich with derived values
+collector.create_unified_schema()
 enriched_data = collector.enrich_data()
-
-# Show statistics
 collector.get_statistics()
+collector.save_data("exoplanet_combined_data.csv")
 
-# Save to file
-collector.save_data('exoplanet_combined_data.csv')
-```
-
-#### 2. Create Visualizations
-
-```python
-from exoplanet_compilation import ExoplanetVisualizer
-import pandas as pd
-
-# Load data
-data = pd.read_csv('exoplanet_combined_data.csv')
-
-# Create visualizer
-viz = ExoplanetVisualizer(data)
-
-# Generate all visualizations
+# 2. Generate visualizations (compact CDN-linked HTML by default)
+viz = ExoplanetVisualizer(enriched_data)
 viz.generate_all_visualizations()
 ```
 
-#### 3. Interactive Analysis (Jupyter Notebook)
+### Interactive Analysis (Jupyter Notebook)
 
 ```bash
-# Launch Jupyter
+pip install ".[notebook]"
 jupyter notebook exoplanet_analysis.ipynb
 ```
 
-## 📈 Visualizations
+## Visualizations
 
-The system generates multiple types of visualizations:
+| Output File | Library | Description |
+|---|---|---|
+| `exoplanet_3d_view.html` | Plotly | Interactive 3D spatial distribution around the Solar System |
+| `exoplanet_mass_radius.html` | Plotly | Log-log mass-radius diagram with Earth & Jupiter reference lines |
+| `exoplanet_discovery_timeline.html` | Plotly | Stacked area chart of discoveries over time by detection method |
+| `exoplanet_habitable_zone.html` | Plotly | Orbital distance vs. equilibrium temperature with habitable zone band |
+| `exoplanet_dashboard.html` | Plotly | Four-panel interactive overview dashboard |
+| `detection_methods.png` | Matplotlib/Seaborn | Pie and bar chart breakdown of detection methods |
+| `stellar_properties.png` | Matplotlib/Seaborn | Host star mass, temperature, simplified HR diagram, and distance distributions |
 
-### 1. 3D Galaxy View
-Interactive 3D scatter plot showing the spatial distribution of exoplanets around our solar system.
-- **File**: `exoplanet_3d_view.html`
-- **Features**: Zoomable, rotatable, color-coded by planet type or detection method
+## Data Schema
 
-### 2. Mass-Radius Diagram
-Log-scale scatter plot comparing exoplanet masses and radii.
-- **File**: `exoplanet_mass_radius.html`
-- **Features**: Planet type classification, reference lines for Earth and Jupiter
+### Core Fields
+- **Planet**: `planet_name`, `planet_radius_jupiter`, `planet_mass_jupiter`
+- **Orbit**: `orbital_period_days`, `orbital_distance_au`, `eccentricity`, `equilibrium_temp_k`
+- **Host Star**: `host_star`, `stellar_mass_solar`, `stellar_radius_solar`, `stellar_temp_k`, `stellar_distance_pc`
+- **Sky & Discovery**: `ra_deg`, `dec_deg`, `discovery_method`, `discovery_year`, `data_source`
 
-### 3. Discovery Timeline
-Area chart showing exoplanet discoveries over time by detection method.
-- **File**: `exoplanet_discovery_timeline.html`
-- **Features**: Stacked by detection method, interactive timeline
+### Derived Fields
+- `planet_radius_earth`, `planet_mass_earth`: Conversions from Jupiter units
+- `density_g_cm3`: Bulk density in $\text{g/cm}^3$
+- `planet_type`: `Rocky (Earth-like)`, `Super-Earth`, `Neptune-like`, `Jupiter-like`, or `Unknown`
+- `hz_inner_au`, `hz_outer_au`, `in_habitable_zone`: Simplified luminosity-scaled habitable zone estimate
+- `x_pc`, `y_pc`, `z_pc`: 3D equatorial Cartesian coordinates in parsecs
 
-### 4. Detection Methods Analysis
-Pie chart and bar chart breakdown of detection methods.
-- **File**: `detection_methods.png`
-- **Features**: Shows distribution of Transit, Radial Velocity, Direct Imaging, etc.
+## Development & Testing
 
-### 5. Habitable Zone Analysis
-Scatter plot of orbital distance vs. temperature, highlighting potentially habitable planets.
-- **File**: `exoplanet_habitable_zone.html`
-- **Features**: Green highlighting for habitable zone, sized by planet radius
-
-### 6. Stellar Properties
-Multi-panel analysis of host star characteristics.
-- **File**: `stellar_properties.png`
-- **Features**: Mass distribution, temperature distribution, HR diagram, distance distribution
-
-### 7. Comprehensive Dashboard
-All-in-one interactive dashboard with multiple views.
-- **File**: `exoplanet_dashboard.html`
-- **Features**: Detection methods, planet types, timeline, mass-radius in one view
-
-## 📋 Data Schema
-
-The unified dataset includes the following fields:
-
-### Planet Properties
-- `planet_name`: Official planet designation
-- `planet_radius_jupiter`: Radius in Jupiter radii
-- `planet_radius_earth`: Radius in Earth radii (derived)
-- `planet_mass_jupiter`: Mass in Jupiter masses
-- `planet_mass_earth`: Mass in Earth masses (derived)
-- `planet_type`: Classification (Rocky, Super-Earth, Neptune-like, Jupiter-like)
-- `density_g_cm3`: Bulk density (derived)
-
-### Orbital Properties
-- `orbital_period_days`: Orbital period
-- `orbital_distance_au`: Semi-major axis in AU
-- `eccentricity`: Orbital eccentricity
-- `equilibrium_temp_k`: Equilibrium temperature
-
-### Host Star Properties
-- `host_star`: Name of host star
-- `stellar_mass_solar`: Mass in solar masses
-- `stellar_radius_solar`: Radius in solar radii
-- `stellar_temp_k`: Effective temperature
-- `stellar_distance_pc`: Distance from Earth in parsecs
-
-### Position & Discovery
-- `ra_deg`, `dec_deg`: Sky coordinates
-- `x_pc`, `y_pc`, `z_pc`: 3D galactic coordinates (derived)
-- `discovery_method`: Detection method used
-- `discovery_year`: Year of discovery
-- `data_source`: Original database source
-
-### Habitability
-- `hz_inner_au`, `hz_outer_au`: Habitable zone boundaries (derived)
-- `in_habitable_zone`: Boolean flag (derived)
-
-## 🔬 Advanced Features
-
-### Habitable Planet Search
-
-```python
-# Find potentially habitable Earth-like planets
-habitable = data[
-    (data['in_habitable_zone'] == True) &
-    (data['planet_type'] == 'Rocky (Earth-like)')
-].sort_values('stellar_distance_pc')
-
-print(habitable[['planet_name', 'stellar_distance_pc', 'equilibrium_temp_k']])
-```
-
-### Custom Analysis
-
-```python
-# Statistical analysis by detection method
-method_stats = data.groupby('discovery_method').agg({
-    'planet_name': 'count',
-    'planet_mass_earth': 'mean',
-    'stellar_distance_pc': 'mean'
-})
-```
-
-### Data Export
-
-All visualizations are saved as:
-- **Interactive HTML** files (Plotly) - Open in any web browser
-- **High-resolution PNG** files (Matplotlib) - For publications
-- **CSV/JSON** data files - For further analysis
-
-## 🛠️ Technical Details
-
-### Dependencies
-- `pandas`, `numpy` - Data manipulation
-- `astroquery` - NASA Exoplanet Archive API
-- `astropy` - Astronomical calculations
-- `matplotlib`, `seaborn` - Static visualizations
-- `plotly`, `bokeh` - Interactive visualizations
-- `jupyter` - Notebook interface
-
-### Data Quality
-- Automatic duplicate removal across sources
-- Missing data handling with NaN values
-- Data validation and type checking
-- Source attribution for each record
-
-### Performance
-- Efficient pandas operations
-- Parallel-safe visualization generation
-- Cached data loading
-- Memory-optimized for large datasets (10,000+ planets)
-
-## 📝 Examples
-
-### Example 1: Quick Data Fetch
 ```bash
-python exoplanet_data_sources.py
+pip install -e ".[dev]"
+ruff check exoplanet_compilation tests
+pytest -v
 ```
 
-### Example 2: Generate All Visualizations
-```bash
-python exoplanet_visualizations.py
-```
+See [USAGE.md](USAGE.md) for detailed query examples and [ARCHITECTURE.md](ARCHITECTURE.md) for design notes.
 
-### Example 3: Run the installed CLI
-```bash
-exoplanet-compilation --collect
-```
+## License
 
-### Example 4: Interactive Notebook
-```bash
-jupyter notebook exoplanet_analysis.ipynb
-```
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
 
-## 🤝 Contributing
+## Acknowledgments
 
-Contributions are welcome! Areas for improvement:
-- Additional database integrations
-- New visualization types
-- Performance optimizations
-- Documentation improvements
-- Bug fixes
+Data provided by:
+- NASA Exoplanet Science Institute (NASA Exoplanet Archive)
+- Paris Observatory (`exoplanet.eu`)
+- Open Exoplanet Catalogue contributors
 
-## 📄 License
+## Exoplanet Snapshot (2026)
 
-This project is open source and available for scientific and educational use.
-
-## 🙏 Acknowledgments
-
-Data sources:
-- NASA Exoplanet Science Institute
-- Paris Observatory (exoplanet.eu)
-- Open Exoplanet Catalogue community
-- Exoplanet Orbit Database team
-- TEPCat maintainers
-
-## 📧 Contact
-
-For questions, issues, or suggestions, please open an issue on GitHub.
-
-## 🌌 Fun Facts
-
-As of 2024, over 5,500 confirmed exoplanets have been discovered!
-- First confirmed: 1992 (around pulsar PSR B1257+12)
-- Most common detection method: Transit photometry (thanks to Kepler & TESS)
-- Closest: Proxima Centauri b (~4.2 light-years)
-- Largest known: ROXs 42Bb (2.5x Jupiter's radius)
-- Potentially habitable: Dozens in the habitable zone of their stars!
+- Over **6,400** confirmed exoplanets are cataloged in the NASA Exoplanet Archive
+- First confirmed exoplanets: 1992 (around pulsar PSR B1257+12); first around a Sun-like star: 51 Pegasi b (1995)
+- Dominant detection method: Transit photometry (driven by Kepler, K2, and TESS)
+- Closest known exoplanet: Proxima Centauri b (~1.3 parsecs / ~4.2 light-years)
